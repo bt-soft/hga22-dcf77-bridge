@@ -23,8 +23,7 @@ enum class HgaConfirmationResult : uint8_t {
  * @brief Két független HGA-időtávirattal ellenőrzi a vett idő következetességét.
  *
  * A vett helyi időt és hétköznapot használja, és az eltelt monoton idővel
- * továbbfuttatja. Az óraátállást a vett táviratok jelzik; vételkiesés
- * alatt a program nem tudja megállapítani, hogy történt-e átállás.
+ * továbbfuttatja. A kijelzett óra a jelenlegi európai átállási szabályt követi.
  * A siker önmagában nem igazolja az adás további feltételeit és pontosságát.
  */
 class HgaTimeConfirmation {
@@ -57,9 +56,9 @@ class HgaTimeConfirmation {
     /**
      * @brief A megerősített távirattól eltelt monoton idővel továbbfuttatja az órát.
      *
-     * A legutóbb vett helyi időt és nyáriidő-jelzőt használja. Vételkiesés
-     * alatti óraátállást és szökőmásodpercet nem ismer fel; a pontosság
-     * hardveren nem igazolt.
+     * A legutóbb vett helyi időt és nyáriidő-jelzőt, valamint a jelenlegi
+     * európai óraátállási szabályt használja. Szökőmásodpercet nem számol;
+     * a pontosság hardveren nem igazolt.
      * @param nowMs Az aktuális monoton idő milliszekundumban.
      * @param[out] time A helyi dátum és idő; hiba esetén nem módosul.
      * @return Igaz, ha a megerősítés még érvényes és a dátum továbbfuttatható.

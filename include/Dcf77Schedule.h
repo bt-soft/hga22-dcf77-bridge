@@ -10,8 +10,8 @@
  * @brief Öt egymást követő DCF77-percet készít a vett HGA22-vevő időből.
  *
  * A vett HGA22-időből továbbfuttatja a dátumot és az időt, a hétköznapot,
- * valamint a nyáriidő-jelzőt. Nem számol óraátállást vagy szökőmásodpercet,
- * és ezek miatt nem tiltja az adást.
+ * valamint a nyáriidő-jelzőt. A jelenlegi európai óraátállást alkalmazza;
+ * ismeretlen szökőmásodperc esetén a kockázatos időablakban tiltja az adást.
  */
 class Dcf77Schedule {
   public:
@@ -28,12 +28,23 @@ class Dcf77Schedule {
      * @brief Összeállítja a teljes, ötperces adási ablakot.
      *
      * Az indulás egész percre essen. A HGA22-től kapott időt és hétköznapot
-     * használja, és minden adatkeret A1/A2 előjelző bitjét nullára állítja.
+     * használja. Az A1 bitet az európai óraátállás előtt beállítja; az A2
+     * bit ismeretlen szökőmásodperc miatt nulla, a veszélyes ablak tiltott.
      * @param start Az első adási perc érvényes helyi kezdete.
      * @param[out] frames Az öt perc 59-59 adatbitje; hibánál nem használható.
      * @return Igaz, ha a kezdőidő és az összes következő perc kódolható.
      */
     static bool prepare(const HgaTime &start, uint8_t (&frames)[MINUTES][FRAME_BITS]);
+
+    /**
+     * @brief Ellenőrzi, hogy az ötperces adás elkerüli-e a lehetséges szökőmásodpercet.
+     *
+     * Minden UTC-hónapváltás előtti egy órát és az utána következő egy percet
+     * védi; az eseményről nincs megbízható előrejelzés a HGA-időben.
+     * @param start Az első adási perc érvényes helyi kezdete.
+     * @return Igaz, ha az adási ablak nem érinti a védett időszakot.
+     */
+    static bool leapWindowClear(const HgaTime &start);
 };
 
 /**

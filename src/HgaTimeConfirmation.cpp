@@ -133,7 +133,7 @@ bool HgaTimeConfirmation::recentlyConfirmed(uint64_t nowMs) const { return valid
 /**
  * @brief A megerősített időt az eltelt monoton idővel továbbfuttatja.
  *
- * Vételkiesés alatti óraátállást és szökőmásodpercet nem ismer fel.
+ * Az európai óraátállást a kijelzett óra követi, szökőmásodpercet nem kezel.
  * @param nowMs Az aktuális monoton idő milliszekundumban.
  * @param[out] time A számított helyi dátum és idő; hiba esetén nem módosul.
  * @return Igaz, ha az idő megerősített, nem járt le és továbbfuttatható.
@@ -159,7 +159,26 @@ bool HgaTimeConfirmation::candidateClock(uint64_t nowMs, HgaTime &time) const {
         return false;
     }
     HgaTime running = lastTime_;
-    advanceTime(running, static_cast<uint32_t>(nowMs - lastReceivedMs_));
+    uint32_t elapsedMs = static_cast<uint32_t>(nowMs - lastReceivedMs_);
+    if (hgaEuropeanDstAnnounced(running)) {
+        constexpr uint32_t HOUR_MS = 3600000U;
+        constexpr uint32_t MINUTE_MS = 60000U;
+        constexpr uint32_t SECOND_MS = 1000U;
+        const uint32_t toChange = HOUR_MS - static_cast<uint32_t>(running.minute) * MINUTE_MS -
+                                  static_cast<uint32_t>(running.second) * SECOND_MS - running.millisecond;
+        if (elapsedMs >= toChange) {
+            advanceTime(running, toChange);
+            if (running.summerTime) {
+                running.hour = 2U;
+                running.summerTime = false;
+            } else {
+                running.hour = 3U;
+                running.summerTime = true;
+            }
+            elapsedMs -= toChange;
+        }
+    }
+    advanceTime(running, elapsedMs);
     if (running.year > 2099) {
         return false;
     }

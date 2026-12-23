@@ -54,6 +54,7 @@ volatile bool dcfEnabled = false;
 volatile bool dcfPaused = false;
 bool dcfFault = false;
 bool dcfInvalidTime = false;
+bool dcfLeapGuard = false;
 volatile HgaPauseFailure dcfPauseFailure = HgaPauseFailure::NONE;
 volatile uint8_t dcfInterval = DCF_INTERVAL_DEFAULT_MINUTES;
 
@@ -346,27 +347,42 @@ void processMenuCommand(MenuCommand command) {
  * @param now A főciklus aktuális monoton időpontja milliszekundumban.
  */
 void prepareDcfIfReady(uint32_t now) {
+
+    // Ellenőrzi, hogy a DCF-adás előkészíthető-e.
     if (dcfEnabled && !transmitter.active() && !dcfPaused && !tuningClearPending && (!menuSavePending || menuSaveAttempted) && static_cast<int32_t>(now - dcfWait.nextStartMs()) >= 0 &&
         now - lastDcfAttemptMs >= DCF_RETRY_INTERVAL_MS && confirmation.recentlyConfirmed(time_us_64() / MICROSECONDS_PER_MILLISECOND)) {
         lastDcfAttemptMs = now;
         dcfInvalidTime = false;
+        dcfLeapGuard = false;
         const uint64_t nowUs = time_us_64();
         HgaTime start;
+
+        // Lekéri az aktuális időt a megerősítő modulból.
         if (confirmation.clock(nowUs / MICROSECONDS_PER_MILLISECOND, start)) {
             uint32_t waitMs = MILLISECONDS_PER_MINUTE - static_cast<uint32_t>(start.second) * MILLISECONDS_PER_SECOND - start.millisecond;
             const uint8_t seconds = Dcf77Schedule::SECONDS_PER_MINUTE - start.second;
             start.millisecond = 0;
             for (uint8_t i = 0; i < seconds; ++i) {
-                hgaAdvanceSecond(start);
+                hgaAdvanceEuropeanSecond(start);
             }
             if (waitMs < MILLISECONDS_PER_SECOND) {
                 waitMs += MILLISECONDS_PER_MINUTE;
                 for (uint8_t i = 0; i < Dcf77Schedule::SECONDS_PER_MINUTE; ++i) {
-                    hgaAdvanceSecond(start);
+                    hgaAdvanceEuropeanSecond(start);
                 }
             }
+            if (!Dcf77Schedule::leapWindowClear(start)) {
+                dcfLeapGuard = true;
+                return;
+            }
+
+            // Előkészíti a DCF-keret adatstruktúráját.
             uint8_t frames[Dcf77Schedule::MINUTES][Dcf77Schedule::FRAME_BITS];
+
+            // Összeállítja a DCF-keret bitjeit a kezdő időpont alapján.
             dcfInvalidTime = !Dcf77Schedule::prepare(start, frames);
+
+            // Megkísérli elindítani a DCF-adást a számított várakozási idő után.
             if (!dcfInvalidTime && !transmitter.start(nowUs + static_cast<uint64_t>(waitMs) * MICROSECONDS_PER_MILLISECOND, frames, startDcfAtBoundary)) {
                 dcfFault = true;
                 dcfEnabled = false;
@@ -416,7 +432,7 @@ void publishReceiverState(uint32_t now, uint32_t overflows, bool supplyAttempted
         if (!state.dcfFreshTime) {
             dcfPauseFailure = HgaPauseFailure::NONE;
         }
-        const Dcf77StatusInput dcfInput = {dcfEnabled, dcfFault || dcfInvalidTime, transmitter.active(), state.dcfProgress, now, dcfWait.nextStartMs()};
+        const Dcf77StatusInput dcfInput = {dcfEnabled, dcfFault || dcfInvalidTime, transmitter.active(), state.dcfProgress, now, dcfWait.nextStartMs(), dcfLeapGuard && state.dcfFreshTime};
         state.dcfStatus = dcf77Status(dcfInput);
         publishDisplayState(state);
 #ifdef __DEBUG__
@@ -660,7 +676,7 @@ void serviceReadyReceiver() {
 void serviceUnavailableReceiver() {
     saveMenuSettingsWhenSafe(millis());
     __atomic_store_n(&dcfProcessing, false, __ATOMIC_RELEASE);
-    const Dcf77StatusInput dcfInput = {dcfEnabled, dcfFault || dcfInvalidTime, false, 0, millis(), dcfWait.nextStartMs()};
+    const Dcf77StatusInput dcfInput = {dcfEnabled, dcfFault || dcfInvalidTime, false, 0, millis(), dcfWait.nextStartMs(), false};
     DisplayState state = {};
     state.dcfEnabled = dcfEnabled;
     state.dcfError = dcfFault;

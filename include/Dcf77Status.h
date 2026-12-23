@@ -15,6 +15,7 @@ enum class Dcf77State : uint8_t {
     STARTING,     // Az adó a perchatárra vár.
     TRANSMITTING, // Az adási ablak folyamatban van.
     INTERVAL,     // Még nem telt le a beállított adási időköz.
+    LEAP_GUARD,   // A lehetséges szökőmásodperc miatt az adás szünetel.
     WAITING       // Az adó a többi indítási feltételre vár.
 };
 
@@ -28,6 +29,7 @@ struct Dcf77StatusInput {
     uint16_t progress;    // Az aktuális adás feldolgozott másodpercpozíciói.
     uint32_t nowMs;       // Az aktuális monoton idő milliszekundumban.
     uint32_t nextStartMs; // A következő adás legkorábbi kezdete milliszekundumban.
+    bool leapGuard;       // A lehetséges szökőmásodperc gátolja az adásindítást.
 };
 
 /**
@@ -67,6 +69,8 @@ inline Dcf77Status dcf77Status(const Dcf77StatusInput &input) {
             const uint32_t remainingMs = input.nextStartMs - input.nowMs;
             result.remainingSeconds = (remainingMs + MILLISECONDS_PER_SECOND - 1U) / MILLISECONDS_PER_SECOND;
             result.state = Dcf77State::INTERVAL;
+        } else if (input.leapGuard) {
+            result.state = Dcf77State::LEAP_GUARD;
         }
     }
     return result;
@@ -89,6 +93,8 @@ inline const char *dcf77StateName(Dcf77State state) {
             return "ADAS";
         case Dcf77State::INTERVAL:
             return "IDOKOZ";
+        case Dcf77State::LEAP_GUARD:
+            return "SZOKOMP";
         case Dcf77State::WAITING:
             return "VARAKOZAS";
     }

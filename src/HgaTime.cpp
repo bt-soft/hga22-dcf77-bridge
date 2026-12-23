@@ -72,3 +72,53 @@ void hgaAdvanceSecond(HgaTime &t) {
     // Egy év hozzáadása az időhöz.
     ++t.year;
 }
+
+namespace {
+/**
+ * @brief Naptári számítással ellenőrzi a hónap utolsó vasárnapját.
+ * @param time Az érvényes dátumot tartalmazó idő.
+ * @return Igaz, ha a dátum az adott hónap utolsó vasárnapja.
+ */
+bool isLastSunday(const HgaTime &time) {
+    if (time.day + 7U <= hgaDaysInMonth(time.year, time.month)) {
+        return false;
+    }
+    constexpr uint8_t MONTH_OFFSETS[] = {0, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4};
+    uint32_t year = time.year;
+    if (time.month < 3U) {
+        --year;
+    }
+    return (year + year / 4U - year / 100U + year / 400U + MONTH_OFFSETS[time.month - 1U] + time.day) % 7U == 0U;
+}
+} // namespace
+
+/**
+ * @brief Jelzi a jelenlegi európai szabály szerinti közelgő óraátállást.
+ * @param time Az érvényes helyi dátum és idő.
+ * @return Igaz az átállás előtti helyi órában.
+ */
+bool hgaEuropeanDstAnnounced(const HgaTime &time) {
+    if ((time.month != 3U && time.month != 10U) || !isLastSunday(time)) {
+        return false;
+    }
+    return (time.month == 3U && !time.summerTime && time.hour == 1U) ||
+           (time.month == 10U && time.summerTime && time.hour == 2U);
+}
+
+/**
+ * @brief Egy másodperccel lépteti a helyi időt az európai óraátállással.
+ * @param[in,out] time Az érvényes helyi dátum és idő.
+ */
+void hgaAdvanceEuropeanSecond(HgaTime &time) {
+    const bool transition = hgaEuropeanDstAnnounced(time) && time.minute == 59U && time.second == 59U;
+    hgaAdvanceSecond(time);
+    if (transition) {
+        if (time.summerTime) {
+            time.hour = 2U;
+            time.summerTime = false;
+        } else {
+            time.hour = 3U;
+            time.summerTime = true;
+        }
+    }
+}

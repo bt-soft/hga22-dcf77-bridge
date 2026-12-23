@@ -44,3 +44,18 @@ uint8_t hgaDaysInMonth(uint16_t year, uint8_t month);
  * @param[in,out] t A módosítandó idő és dátum.
  */
 void hgaAdvanceSecond(HgaTime &t);
+
+/**
+ * @brief Jelzi a közép-európai időszámítás közelgő, egy órán belüli váltását.
+ *
+ * A jelenlegi európai szabályt és az érvényes helyi idő nyáriidő-jelzőjét használja.
+ * @param time Az ellenőrizendő helyi dátum és idő.
+ * @return Igaz az átállást közvetlenül megelőző helyi órában.
+ */
+bool hgaEuropeanDstAnnounced(const HgaTime &time);
+
+/**
+ * @brief Egy másodperccel lépteti a helyi időt, kezelve az európai óraátállást.
+ * @param[in,out] time Az érvényes helyi dátum és idő, amelyet módosít.
+ */
+void hgaAdvanceEuropeanSecond(HgaTime &time);
