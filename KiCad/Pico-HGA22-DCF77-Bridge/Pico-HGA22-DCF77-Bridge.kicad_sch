@@ -6934,7 +6934,7 @@
 			)
 		)
 	)
-	(global_label "btn-Step"
+	(global_label "btn-Next"
 		(shape output)
 		(at 119.38 152.4 0)
 		(effects
@@ -7133,7 +7133,7 @@
 			)
 		)
 	)
-	(global_label "btn-Ok"
+	(global_label "btn-Select"
 		(shape output)
 		(at 119.38 157.48 0)
 		(effects
@@ -7178,7 +7178,7 @@
 			)
 		)
 	)
-	(global_label "btn-Step"
+	(global_label "btn-Next"
 		(shape input)
 		(at 209.55 72.39 180)
 		(effects
@@ -7468,7 +7468,7 @@
 			)
 		)
 	)
-	(global_label "btn-Ok"
+	(global_label "btn-Select"
 		(shape input)
 		(at 209.55 74.93 180)
 		(effects
@@ -16414,7 +16414,7 @@
 				)
 			)
 		)
-		(property "Value" "+Vbus"
+		(property "Value" "+Vsys"
 			(at 276.86 68.326 0)
 			(show_name no)
 			(do_not_autoplace no)
