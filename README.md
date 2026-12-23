@@ -1,6 +1,9 @@
 # hga22-dcf77-bridge
 HGA22 -> DCF77, pontos idő közeltéri induktív csatolású adóval
 
+- 📖 [A projekt teljes leírása](https://electrodiy.blog.hu/2026/12/23/hga22_dcf77_bridge_rp_pico-val)
+- 🎥 [A működést bemutató videó](https://youtu.be/TTpkHmpsUUw)
+
 
 ![A próbapanelen megépített készülék](docs/breadboard.jpg)
 
