@@ -44,5 +44,5 @@ class Dcf77Encoder {
      * @param[out] bits Az elkészült bitek; hiba esetén változatlan marad.
      * @return Az eredmény vagy a bemeneti érvénytelenség oka.
      */
-    static Dcf77EncodeResult encode(const HgaTime &nextMinute, bool dstChangeAnnounced, bool leapSecondAnnounced, uint8_t (&bits)[59]);
+    static Dcf77EncodeResult encode(const HgaTime::Time &nextMinute, bool dstChangeAnnounced, bool leapSecondAnnounced, uint8_t (&bits)[59]);
 };

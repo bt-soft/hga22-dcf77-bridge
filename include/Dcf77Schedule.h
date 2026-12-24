@@ -34,7 +34,7 @@ class Dcf77Schedule {
      * @param[out] frames Az öt perc 59-59 adatbitje; hibánál nem használható.
      * @return Igaz, ha a kezdőidő és az összes következő perc kódolható.
      */
-    static bool prepare(const HgaTime &start, uint8_t (&frames)[MINUTES][FRAME_BITS]);
+    static bool prepare(const HgaTime::Time &start, uint8_t (&frames)[MINUTES][FRAME_BITS]);
 
     /**
      * @brief Ellenőrzi, hogy az ötperces adás elkerüli-e a lehetséges szökőmásodpercet.
@@ -44,7 +44,15 @@ class Dcf77Schedule {
      * @param start Az első adási perc érvényes helyi kezdete.
      * @return Igaz, ha az adási ablak nem érinti a védett időszakot.
      */
-    static bool leapWindowClear(const HgaTime &start);
+    static bool leapWindowClear(const HgaTime::Time &start);
+
+  private:
+    /**
+     * @brief A helyi időből vizsgálja a UTC-hónapváltás körüli védett percet.
+     * @param time Az érvényes helyi idő az aktuális nyáriidő-jelzővel.
+     * @return Igaz, ha az adott UTC-perc a védett időszakban van.
+     */
+    static bool isLeapGuardedMinute(const HgaTime::Time &time);
 };
 
 /**

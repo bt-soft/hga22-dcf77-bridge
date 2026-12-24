@@ -40,7 +40,7 @@ void HgaAgc::applyGain(uint8_t index) {
  * @param received A dekódolt idő a párhuzamos dekóderek eredményeinek szűréséhez.
  * @param now A rendszeridő milliszekundumban.
  */
-void HgaAgc::noteValidFrame(const HgaTime &received, uint32_t now) {
+void HgaAgc::noteValidFrame(const HgaTime::Time &received, uint32_t now) {
     if (hasAcceptedTime_) {
         bool sameTelegram =
             received.year == lastAcceptedTime_.year && received.month == lastAcceptedTime_.month &&

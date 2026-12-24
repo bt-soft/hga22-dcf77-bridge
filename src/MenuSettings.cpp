@@ -4,19 +4,14 @@
  */
 #include "MenuSettings.h"
 
-#include <EEPROM.h>
-
 #include "HgaCalibration.h"
+#include "HgaEeprom.h"
 
 namespace {
 constexpr uint8_t VERSION = 1;                 // A menürekord formátumának verziója.
-constexpr uint8_t EMPTY_RECORD_BYTE = 0xFFU;   // A törölt flash bájtjainak értéke.
 constexpr uint8_t RECORD_OFFSET = 16U;         // A hangolási rekord utáni, külön hely.
-constexpr size_t EEPROM_SIZE = 4096U;          // A hangolással közös emulált flash-szektor mérete.
-constexpr uint8_t CRC_POLYNOMIAL = 0x07U;      // A CRC-8/ATM polinomja.
-constexpr uint8_t BITS_PER_BYTE = 8U;
 static_assert(RECORD_OFFSET >= HgaCalibrationRecord::SIZE, "A menürekord nem fedheti a hangolást");
-static_assert(RECORD_OFFSET + MenuSettingsRecord::SIZE <= EEPROM_SIZE, "A menürekord férjen az emulációba");
+static_assert(RECORD_OFFSET + MenuSettingsRecord::SIZE <= HgaEeprom::SIZE, "A menürekord férjen az emulációba");
 
 /**
  * @brief Megállapítja, hogy az időköz a menüben választható érték-e.
@@ -32,33 +27,13 @@ bool validInterval(uint8_t interval) {
 }
 
 /**
- * @brief Kiszámítja az adatrekord CRC-8 ellenőrzőbájtját.
- * @param data A rekord legalább SIZE bájtos tömbje.
- * @return A rekord első bájtjaiból képzett ellenőrzőérték.
- */
-uint8_t checksum(const uint8_t *data) {
-    uint8_t value = 0;
-    for (uint8_t i = 0; i < MenuSettingsRecord::SIZE - 1U; ++i) {
-        value ^= data[i];
-        for (uint8_t bit = 0; bit < BITS_PER_BYTE; ++bit) {
-            value = (value & 0x80U) != 0
-                        ? static_cast<uint8_t>((value << 1U) ^ CRC_POLYNOMIAL)
-                        : static_cast<uint8_t>(value << 1U);
-        }
-    }
-    return value;
-}
-
-/**
  * @brief Kiolvassa és ellenőrzi az EEPROM-emuláció menürekordját.
  * @param[out] settings Az érvényes beállítások; más eredménynél változatlanok.
  * @return A tárolt rekord állapota.
  */
 MenuSettingsResult readRecord(MenuSettingsValues &settings) {
     uint8_t data[MenuSettingsRecord::SIZE];
-    for (uint8_t i = 0; i < MenuSettingsRecord::SIZE; ++i) {
-        data[i] = EEPROM.read(RECORD_OFFSET + i);
-    }
+    HgaEeprom::read(RECORD_OFFSET, data, MenuSettingsRecord::SIZE);
     return MenuSettingsRecord::decode(data, settings);
 }
 }
@@ -76,7 +51,7 @@ void MenuSettingsRecord::encode(const MenuSettingsValues &settings, uint8_t *dat
     data[3] = settings.agcEnabled ? 1U : 0U;
     data[4] = settings.dcfEnabled ? 1U : 0U;
     data[5] = settings.dcfInterval;
-    data[6] = checksum(data);
+    data[SIZE - 1U] = HgaEeprom::crc8(data, SIZE - 1U);
 }
 
 /**
@@ -86,16 +61,12 @@ void MenuSettingsRecord::encode(const MenuSettingsValues &settings, uint8_t *dat
  * @return A rekord állapota.
  */
 MenuSettingsResult MenuSettingsRecord::decode(const uint8_t *data, MenuSettingsValues &settings) {
-    bool empty = true;
-    for (uint8_t i = 0; i < SIZE; ++i) {
-        empty = empty && data[i] == EMPTY_RECORD_BYTE;
-    }
-    if (empty) {
+    if (HgaEeprom::empty(data, SIZE)) {
         return MenuSettingsResult::EMPTY;
     }
     if (data[0] != 'M' || data[1] != 'S' || data[2] != VERSION ||
         data[3] > 1U || data[4] > 1U || !validInterval(data[5]) ||
-        data[6] != checksum(data)) {
+        data[SIZE - 1U] != HgaEeprom::crc8(data, SIZE - 1U)) {
         return MenuSettingsResult::INVALID;
     }
     settings = {data[3] != 0, data[4] != 0, data[5]};
@@ -108,7 +79,7 @@ MenuSettingsResult MenuSettingsRecord::decode(const uint8_t *data, MenuSettingsV
  * @return Az olvasott rekord állapota.
  */
 MenuSettingsResult MenuSettings::begin(MenuSettingsValues &settings) {
-    EEPROM.begin(EEPROM_SIZE);
+    EEPROM.begin(HgaEeprom::SIZE);
     return readRecord(settings);
 }
 
@@ -123,11 +94,8 @@ bool MenuSettings::save(const MenuSettingsValues &settings) {
     }
     uint8_t data[MenuSettingsRecord::SIZE];
     MenuSettingsRecord::encode(settings, data);
-    for (uint8_t i = 0; i < MenuSettingsRecord::SIZE; ++i) {
-        EEPROM.write(RECORD_OFFSET + i, data[i]);
-    }
-    const bool committed = EEPROM.commit();
-    EEPROM.begin(EEPROM_SIZE);
+    HgaEeprom::write(RECORD_OFFSET, data, MenuSettingsRecord::SIZE);
+    const bool committed = HgaEeprom::commitAndReload();
     MenuSettingsValues stored = {};
     return committed && readRecord(stored) == MenuSettingsResult::VALID &&
            stored.agcEnabled == settings.agcEnabled &&

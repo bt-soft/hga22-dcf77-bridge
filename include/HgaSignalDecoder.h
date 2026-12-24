@@ -30,7 +30,7 @@ class HgaSignalDecoder {
      * @param[out] time Az ellenőrzött távirat ideje, csak siker esetén módosul.
      * @return Igaz, ha valamelyik dekóder érvényes időtáviratot talált.
      */
-    bool push(uint8_t sample, uint32_t now, HgaTime &time);
+    bool push(uint8_t sample, uint32_t now, HgaTime::Time &time);
 
     /**
      * @brief Mintavesztés után eldobja a részben feldolgozott adatokat.
@@ -170,7 +170,7 @@ class HgaSignalDecoder {
      * @param[out] time Az érvényes távirat ideje, csak siker esetén módosul.
      * @return Igaz, ha a dekóder érvényes időtáviratot talált.
      */
-    bool feed(HgaDecoder &decoder, bool bit, uint32_t now, HgaTime &time);
+    bool feed(HgaDecoder &decoder, bool bit, uint32_t now, HgaTime::Time &time);
 
     HgaGoertzel goertzel_; // A Goertzel-algoritmus a két hang energiájának kiszámításához.
 #if HGA_AUTO_TUNE_ENABLED

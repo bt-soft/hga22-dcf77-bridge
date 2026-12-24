@@ -39,14 +39,10 @@ constexpr uint32_t DCF_RETRY_INTERVAL_MS = 200U; // Ennyit vár két adásindít
 constexpr uint32_t SETTINGS_SETTLE_MS = 2000U;   // A gyors menümódosításokat ennyi ideig gyűjti.
 constexpr uint32_t SETTINGS_RETRY_MS = 60000U;   // Sikertelen beállításmentés újrapróbálása.
 
-// HGA vevő és adó állapotai
-HgaSignalDecoder receiver;
-// HGA vevő és adó példányok inicializálása.
-HgaTimeConfirmation confirmation;
-// DCF77 adó és időzítő példányok inicializálása.
-Dcf77Transmitter transmitter;
-// DCF77 adási időköz kezelése.
-Dcf77Interval dcfWait;
+HgaSignalDecoder receiver;        // HGA vevő és adó állapotai
+HgaTimeConfirmation confirmation; // HGA vevő és adó példányok inicializálása.
+Dcf77Transmitter transmitter;     // DCF77 adó és időzítő példányok inicializálása.
+Dcf77Interval dcfWait;            // DCF77 adási időköz kezelése.
 
 bool samplingReady = false;
 bool transmitterReady = false;
@@ -98,7 +94,7 @@ uint32_t lastSaveAttempt = 0;
 const char *calibrationStatus = "NINCS";
 #endif
 
-#endif
+#endif // HGA_TUNING_EEPROM_ENABLED
 
 /**
  * @brief A perchatáron ellenőrzi a feltételeket, és átkapcsolja a vételt adásra.
@@ -161,10 +157,10 @@ const char *dcfPauseFailureName(HgaPauseFailure failure) {
 #endif
 
 /**
- * @brief Fogad egy ellenőrzött HGA-időt, és kezeli a hangolás mentési igényét.
+ * @brief Egy ellenőrzött HGA-időt fogad, és kezeli a hangolás mentési igényét.
  * @param time A dekóder által visszaadott, még külön nem megerősített időtávirat.
  */
-void acceptReceivedTime(const HgaTime &time) {
+void acceptReceivedTime(const HgaTime::Time &time) {
     if (transmitter.active() && !dcfPaused) {
         transmitter.stop();
     }
@@ -355,7 +351,7 @@ void prepareDcfIfReady(uint32_t now) {
         dcfInvalidTime = false;
         dcfLeapGuard = false;
         const uint64_t nowUs = time_us_64();
-        HgaTime start;
+        HgaTime::Time start;
 
         // Lekéri az aktuális időt a megerősítő modulból.
         if (confirmation.clock(nowUs / MICROSECONDS_PER_MILLISECOND, start)) {
@@ -363,12 +359,12 @@ void prepareDcfIfReady(uint32_t now) {
             const uint8_t seconds = Dcf77Schedule::SECONDS_PER_MINUTE - start.second;
             start.millisecond = 0;
             for (uint8_t i = 0; i < seconds; ++i) {
-                hgaAdvanceEuropeanSecond(start);
+                HgaTime::advanceEuropeanSecond(start);
             }
             if (waitMs < MILLISECONDS_PER_SECOND) {
                 waitMs += MILLISECONDS_PER_MINUTE;
                 for (uint8_t i = 0; i < Dcf77Schedule::SECONDS_PER_MINUTE; ++i) {
-                    hgaAdvanceEuropeanSecond(start);
+                    HgaTime::advanceEuropeanSecond(start);
                 }
             }
             if (!Dcf77Schedule::leapWindowClear(start)) {
@@ -530,7 +526,7 @@ void handleDcfReceptionTransitions() {
  * @return Az észlelt mintavesztési események aktuális száma.
  */
 uint32_t serviceReceiverSamples() {
-    HgaTime time;
+    HgaTime::Time time;
     if (!dcfPaused && HgaSampling::service(receiver, time, &dcfStartPending)) {
         acceptReceivedTime(time);
     }

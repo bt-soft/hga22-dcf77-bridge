@@ -8,6 +8,11 @@
 #include "HgaGoertzel.h"
 
 #if HGA_AUTO_TUNE_ENABLED || HGA_TUNING_EEPROM_ENABLED || !HGA_GOERTZEL_PRECALCULATED_DEFAULTS
+namespace {
+constexpr float Q14_DOUBLE_SCALE = 32768.0f; // A 2 · cos érték Q14-es skálázása: 2 · 2^14.
+constexpr float TWO_PI = 6.28318530718f;    // Egy teljes kör radiánban.
+} // namespace
+
 /**
  * @brief Kiszámítja a Goertzel-együtthatót a megadott frekvenciához.
  *
@@ -15,7 +20,7 @@
  * @return A Goertzel-együttható Q14-es fixpontos alakja.
  */
 int16_t HgaGoertzel::coefficient(uint16_t frequency) {
-    float value = 32768.0f * cosf(6.28318530718f * frequency / 8000.0f);
+    float value = Q14_DOUBLE_SCALE * cosf(TWO_PI * frequency / static_cast<float>(HGA_SAMPLE_RATE_HZ));
     return value >= 0 ? value + 0.5f : value - 0.5f;
 }
 #endif
@@ -67,25 +72,25 @@ void HgaGoertzel::reset() {
 bool HgaGoertzel::push(uint8_t sample, int32_t &low, int32_t &high) {
 
     // Ha az ablak már tele van, el kell távolítani a legrégebbi mintát az összegből.
-    if (count_ == 40) {
+    if (count_ == WINDOW_SIZE) {
         sum_ -= window_[pos_];
     }
     window_[pos_] = sample;
     sum_ += sample;
     // Az új mintát hozzáadjuk az ablakhoz és az összeghez.
-    if (++pos_ == 40) {
+    if (++pos_ == WINDOW_SIZE) {
         pos_ = 0;
     }
     // Ha az ablak még nem telt meg, növeljük a minták számát.
-    if (count_ < 40 && ++count_ < 40) {
+    if (count_ < WINDOW_SIZE && ++count_ < WINDOW_SIZE) {
         return false;
     }
     // Ha az ablak már elég mintát tartalmaz, ellenőrizzük a hop számlálót.
-    if (++hop_ < 10) {
+    if (++hop_ < HOP_SIZE) {
         return false;
     }
     hop_ = 0;
-    int16_t mean = (sum_ + 20U) / 40U; // Az ablak kerekített átlaga
+    int16_t mean = (sum_ + WINDOW_SIZE / 2U) / WINDOW_SIZE; // Az ablak kerekített átlaga
 #if HGA_AUTO_TUNE_ENABLED || HGA_TUNING_EEPROM_ENABLED || !HGA_GOERTZEL_PRECALCULATED_DEFAULTS
     low = energy(lowCoefficient_, mean);
     high = energy(highCoefficient_, mean);
@@ -104,20 +109,20 @@ bool HgaGoertzel::push(uint8_t sample, int32_t &low, int32_t &high) {
 bool HgaGoertzel::acEnergy(uint32_t &result) const {
 
     // Ha az ablak még nem telt meg, nem tudunk AC energiát számítani.
-    if (count_ < 40) {
+    if (count_ < WINDOW_SIZE) {
         return false;
     }
-    int32_t sum = static_cast<int32_t>(sum_) - 40L * 128;
+    int32_t sum = static_cast<int32_t>(sum_) - static_cast<int32_t>(WINDOW_SIZE) * 128;
     uint32_t squares = 0;
 
     // Az ablakösszeg már rendelkezésre áll, itt csak a négyzetösszeget számoljuk.
-    for (uint8_t i = 0; i < 40; ++i) {
+    for (uint8_t i = 0; i < WINDOW_SIZE; ++i) {
         int16_t x = window_[i] - 128;
         squares += x * x;
     }
 
     // Az összeg négyzetét levonjuk a négyzetek összegéből, hogy megkapjuk az AC energiát.
-    result = squares - sum * sum / 40;
+    result = squares - sum * sum / WINDOW_SIZE;
     return true;
 }
 /**
@@ -132,10 +137,10 @@ int32_t HgaGoertzel::energy(int16_t coefficient, int16_t mean) const {
     uint8_t index = pos_;
 
     // Kezdő index az ablak aktuális pozíciója.
-    for (uint8_t i = 0; i < 40; ++i) {
+    for (uint8_t i = 0; i < WINDOW_SIZE; ++i) {
         // Az aktuális mintát az ablakból kivonjuk az átlaghoz képest.
         int16_t x = window_[index] - mean;
-        if (++index == 40) {
+        if (++index == WINDOW_SIZE) {
             index = 0;
         }
 

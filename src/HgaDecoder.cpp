@@ -11,7 +11,7 @@
  * @param now A feldolgozás monoton időpontja milliszekundumban.
  * @return A feldolgozás eredménye: nincs esemény, idő, körözvénycím vagy körözvény.
  */
-HgaDecodeResult HgaDecoder::push(bool bit, HgaTime &time, uint32_t now) {
+HgaDecodeResult HgaDecoder::push(bool bit, HgaTime::Time &time, uint32_t now) {
     uint8_t byteValue = 0;
 
     // A soros bájt értékét a soros dekóder tölti fel.

@@ -57,6 +57,8 @@ Az `HGA_TUNING_EEPROM_ENABLED` alapértelmezésben `1`: az alsó
 frekvenciát a program a két külön távirattal megerősített idő után, vételi
 szünetben menti. Újraindításkor az ellenőrzőbájttal és tartománnyal
 ellenőrzött rekordot betölti; az időt külön újra meg kell erősíteni.
+Az új, CRC-8-at használó formátum a korábbi hangolási rekordot nem fogadja el:
+az új hangolás mentéséig `KAL HIBA` jelenhet meg. A menübeállítások megmaradnak.
 Változatlan frekvencián nem írja újra a flash-t. A Pico nem valódi EEPROM-ot,
 hanem a flash egy szektorának emulációját használja. Áramkimaradás írás közben
 elveszítheti a rekordot; sérült rekordot nem használ fel.

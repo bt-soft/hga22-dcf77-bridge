@@ -21,6 +21,17 @@ enum class HgaCalibrationResult : uint8_t {
 class HgaCalibrationRecord {
   public:
     static constexpr uint8_t SIZE = 6;
+    static constexpr uint16_t MIN_FREQUENCY_HZ = 1200U; // A tárolható alsó frekvencia minimuma.
+    static constexpr uint16_t MAX_FREQUENCY_HZ = 3000U; // A tárolható alsó frekvencia maximuma.
+
+    /**
+     * @brief Ellenőrzi a tárolható és betölthető hangolási frekvenciát.
+     * @param frequency Az alsó célfrekvencia hertzben.
+     * @return Igaz, ha a frekvencia a támogatott tartományban van.
+     */
+    static bool validFrequency(uint16_t frequency) {
+        return frequency >= MIN_FREQUENCY_HZ && frequency <= MAX_FREQUENCY_HZ;
+    }
 
     /**
      * @brief Létrehozza az adott frekvenciához tartozó rekordot.

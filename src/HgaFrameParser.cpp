@@ -13,7 +13,7 @@
  * @param now A bájt feldolgozásának monoton időpontja milliszekundumban.
  * @return Igaz, ha érvényes időtáviratból új időadatot adott vissza.
  */
-bool HgaFrameParser::push(uint8_t b, HgaTime &time, uint32_t now) {
+bool HgaFrameParser::push(uint8_t b, HgaTime::Time &time, uint32_t now) {
 
     broadcastReady_ = false;
 
@@ -96,7 +96,7 @@ bool HgaFrameParser::push(uint8_t b, HgaTime &time, uint32_t now) {
 
     // Ha a keret érvényes, megpróbáljuk megszerezni az időadatokat.
     if (valid) {
-        HgaTime t;
+        HgaTime::Time t;
 
         // Kiolvassuk az időadatokat a keretből.
         // frame_[7] = az ezredmásodperc alsó 8 bitje
@@ -124,14 +124,9 @@ bool HgaFrameParser::push(uint8_t b, HgaTime &time, uint32_t now) {
         t.year = 2000 + (frame_[13] & 0x7f); // Az év értéke (2000-2099)
 
         // Ellenőrizzük az időadatok érvényességét: akkor valid az idő, ha minden mező érvényes.
-        valid = !(frame_[9] & 0x80)                                       // Az érvényesség jelző bitje ne legyen beállítva
-                && t.millisecond < 1000                                   // Az ezredmásodperc értéke 0-999 között legyen
-                && t.second < 60                                          // A másodperc értéke 0-59 között legyen
-                && t.minute < 60                                          // A perc értéke 0-59 között legyen
-                && t.hour < 24                                            // Az óra értéke 0-23 között legyen
-                && t.month >= 1 && t.month <= 12                          // A hónap értéke 1-12 között legyen
-                && t.day >= 1 && t.day <= hgaDaysInMonth(t.year, t.month) // A nap értéke 1 és az adott hónap napjainak száma között legyen
-                && frame_[13] <= 99;                                      // Az év utolsó két számjegye 0-99 között legyen
+        valid = !(frame_[9] & 0x80) && // Az érvénytelenség jelzőbitje ne legyen beállítva.
+                frame_[13] <= 99 &&    // A teljes évbájt csak 0–99 lehet.
+                HgaTime::validTime(t);
 
         // Ha az időadatok érvényesek, frissítjük a time változót.
         if (valid) {

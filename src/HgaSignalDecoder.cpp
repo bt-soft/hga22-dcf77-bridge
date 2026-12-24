@@ -4,6 +4,10 @@
  */
 #include "HgaSignalDecoder.h"
 
+#if HGA_TUNING_EEPROM_ENABLED
+#include "HgaCalibration.h"
+#endif
+
 namespace {
 constexpr uint32_t MIN_REFERENCE = 1000; // A referenciaérték minimuma.
 }
@@ -93,7 +97,7 @@ void HgaSignalDecoder::reset() {
  * @return Igaz, ha a frekvencia a támogatott tartományba esik.
  */
 bool HgaSignalDecoder::loadCalibration(uint16_t frequency) {
-    if (frequency < 1200U || frequency > 3000U) {
+    if (!HgaCalibrationRecord::validFrequency(frequency)) {
         return false;
     }
     lowFrequency_ = frequency;
@@ -186,8 +190,8 @@ bool HgaSignalDecoder::adaptiveDecision(int32_t low, int32_t high) const {
  * @param[out] time Az ellenőrzött időtávirat; csak siker esetén módosul.
  * @return Igaz, ha a dekóder érvényes időtáviratot talált.
  */
-bool HgaSignalDecoder::feed(HgaDecoder &decoder, bool bit, uint32_t now, HgaTime &time) {
-    HgaTime candidate;
+bool HgaSignalDecoder::feed(HgaDecoder &decoder, bool bit, uint32_t now, HgaTime::Time &time) {
+    HgaTime::Time candidate;
     const HgaDecodeResult result = decoder.push(bit, candidate, now);
 #ifdef __DEBUG__
     if (result == HgaDecodeResult::BROADCAST_ADDRESS) {
@@ -225,7 +229,7 @@ bool HgaSignalDecoder::feed(HgaDecoder &decoder, bool bit, uint32_t now, HgaTime
  * @param[out] time Az ellenőrzött távirat ideje; csak siker esetén módosul.
  * @return Igaz, ha legalább egy dekóder érvényes időtáviratot talált.
  */
-bool HgaSignalDecoder::push(uint8_t sample, uint32_t now, HgaTime &time) {
+bool HgaSignalDecoder::push(uint8_t sample, uint32_t now, HgaTime::Time &time) {
 #if HGA_AGC_ENABLED
     if (agcEnabled_) {
         agc_.noteSample(sample);
@@ -305,7 +309,7 @@ bool HgaSignalDecoder::push(uint8_t sample, uint32_t now, HgaTime &time) {
 #ifdef __DEBUG__
     diagnostics_.decision(low, high, lowReference_, highReference_, adaptive, fixed);
 #endif
-    HgaTime candidate;
+    HgaTime::Time candidate;
     bool found = feed(adaptiveEarly_, !adaptive, now, candidate);
     if (found) {
         time = candidate;

@@ -11,7 +11,7 @@
 #include "defines.h"
 
 // A 1900/2240 Hz-es alapértékekhez előre kiszámított Q14-együtthatók.
-#if HGA_LOW_FREQUENCY_DEFAULT == 1900 && HGA_HIGH_FREQUENCY_OFFSET_DEFAULT == 340
+#if HGA_SAMPLE_RATE_HZ == 8000 && HGA_LOW_FREQUENCY_DEFAULT == 1900 && HGA_HIGH_FREQUENCY_OFFSET_DEFAULT == 340
 #define HGA_GOERTZEL_PRECALCULATED_DEFAULTS 1
 #define HGA_GOERTZEL_DEFAULT_LOW_COEFFICIENT 2571
 #define HGA_GOERTZEL_DEFAULT_HIGH_COEFFICIENT (-6140)
@@ -54,7 +54,7 @@ class HgaGoertzel {
      * @param probeCoefficient A vizsgált frekvencia Q14-es együtthatója.
      * @return A vizsgált frekvencia relatív energiája.
      */
-    int32_t probe(int16_t probeCoefficient) const { return energy(probeCoefficient, (sum_ + 20U) / 40U); }
+    int32_t probe(int16_t probeCoefficient) const { return energy(probeCoefficient, (sum_ + WINDOW_SIZE / 2U) / WINDOW_SIZE); }
 #endif
 
     /** @brief Elveti az eddig gyűjtött mintákat és új ablakot kezd. */
@@ -79,6 +79,9 @@ class HgaGoertzel {
     bool acEnergy(uint32_t &result) const;
 
   private:
+    static constexpr uint8_t WINDOW_SIZE = 40U; // A Goertzel-ablak mintáinak száma.
+    static constexpr uint8_t HOP_SIZE = 10U;   // Ennyi új mintánként készül eredmény.
+
     /**
      * @brief Kiszámítja az aktuális ablak energiáját egy Goertzel-együtthatóval.
      *
@@ -88,7 +91,7 @@ class HgaGoertzel {
      */
     int32_t energy(int16_t coefficient, int16_t mean) const;
 
-    uint8_t window_[40] = {}; // Az aktuális ablak mintái.
+    uint8_t window_[WINDOW_SIZE] = {}; // Az aktuális ablak mintái.
     uint8_t pos_ = 0;         // Az aktuális pozíció az ablakban.
     uint8_t count_ = 0;       // A minták száma az ablakban.
     uint8_t hop_ = 0;         // A minták közötti lépésköz.

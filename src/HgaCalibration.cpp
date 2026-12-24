@@ -4,19 +4,11 @@
  */
 #include "HgaCalibration.h"
 
-#include <EEPROM.h>
+#include "HgaEeprom.h"
 
 namespace {
-constexpr uint8_t VERSION = 1;
-constexpr size_t EEPROM_SIZE = 4096;
-constexpr uint8_t EMPTY_RECORD_BYTE = 0xFFU; // A törölt flash-rekord bájtonkénti értéke.
-
-/**
- * @brief Egyszerű ellenőrzőértéket számol a frekvenciarekordhoz.
- * @param frequency A tárolandó alsó frekvencia hertzben.
- * @return A rekordon tárolandó ellenőrzőbájt.
- */
-uint8_t checksum(uint16_t frequency) { return static_cast<uint8_t>(0xA5U ^ VERSION ^ frequency ^ (frequency >> 8)); }
+constexpr uint8_t VERSION = 2; // CRC-8-at használó hangolási rekord.
+constexpr uint8_t RECORD_OFFSET = 0U; // A hangolási rekord kezdete.
 
 /**
  * @brief Az EEPROM-emuláció pufferéből ellenőrzött rekordot olvas.
@@ -25,9 +17,7 @@ uint8_t checksum(uint16_t frequency) { return static_cast<uint8_t>(0xA5U ^ VERSI
  */
 HgaCalibrationResult readRecord(uint16_t &frequency) {
     uint8_t data[HgaCalibrationRecord::SIZE];
-    for (uint8_t i = 0; i < HgaCalibrationRecord::SIZE; ++i) {
-        data[i] = EEPROM.read(i);
-    }
+    HgaEeprom::read(RECORD_OFFSET, data, HgaCalibrationRecord::SIZE);
     return HgaCalibrationRecord::decode(data, frequency);
 }
 } // namespace
@@ -46,7 +36,7 @@ void HgaCalibrationRecord::encode(uint16_t frequency, uint8_t *data) {
     data[2] = VERSION;
     data[3] = static_cast<uint8_t>(frequency);
     data[4] = static_cast<uint8_t>(frequency >> 8);
-    data[5] = checksum(frequency);
+    data[SIZE - 1U] = HgaEeprom::crc8(data, SIZE - 1U);
 }
 
 /**
@@ -56,15 +46,12 @@ void HgaCalibrationRecord::encode(uint16_t frequency, uint8_t *data) {
  * @return Az üres, érvényes vagy sérült rekord állapota.
  */
 HgaCalibrationResult HgaCalibrationRecord::decode(const uint8_t *data, uint16_t &frequency) {
-    bool empty = true;
-    for (uint8_t i = 0; i < SIZE; ++i) {
-        empty = empty && data[i] == EMPTY_RECORD_BYTE;
-    }
-    if (empty) {
+    if (HgaEeprom::empty(data, SIZE)) {
         return HgaCalibrationResult::EMPTY;
     }
     const uint16_t candidate = static_cast<uint16_t>(data[3]) | (static_cast<uint16_t>(data[4]) << 8);
-    if (data[0] != 'H' || data[1] != 'G' || data[2] != VERSION || candidate < 1200U || candidate > 3000U || data[5] != checksum(candidate)) {
+    if (data[0] != 'H' || data[1] != 'G' || data[2] != VERSION ||
+        !validFrequency(candidate) || data[SIZE - 1U] != HgaEeprom::crc8(data, SIZE - 1U)) {
         return HgaCalibrationResult::INVALID;
     }
     frequency = candidate;
@@ -77,7 +64,7 @@ HgaCalibrationResult HgaCalibrationRecord::decode(const uint8_t *data, uint16_t 
  * @return Az olvasott rekord állapota.
  */
 HgaCalibrationResult HgaCalibration::begin(uint16_t &frequency) {
-    EEPROM.begin(EEPROM_SIZE);
+    EEPROM.begin(HgaEeprom::SIZE);
     return readRecord(frequency);
 }
 
@@ -91,16 +78,13 @@ HgaCalibrationResult HgaCalibration::begin(uint16_t &frequency) {
 bool HgaCalibration::save(uint16_t frequency) {
 
     // Ellenőrizzük, hogy a frekvencia a megengedett tartományban van-e.
-    if (frequency < 1200U || frequency > 3000U) {
+    if (!HgaCalibrationRecord::validFrequency(frequency)) {
         return false;
     }
     uint8_t data[HgaCalibrationRecord::SIZE];
     HgaCalibrationRecord::encode(frequency, data);
-    for (uint8_t i = 0; i < HgaCalibrationRecord::SIZE; ++i) {
-        EEPROM.write(i, data[i]);
-    }
-    const bool committed = EEPROM.commit();
-    EEPROM.begin(EEPROM_SIZE);
+    HgaEeprom::write(RECORD_OFFSET, data, HgaCalibrationRecord::SIZE);
+    const bool committed = HgaEeprom::commitAndReload();
     uint16_t stored = 0;
     return committed && readRecord(stored) == HgaCalibrationResult::VALID && stored == frequency;
 }
@@ -114,10 +98,9 @@ bool HgaCalibration::save(uint16_t frequency) {
  */
 bool HgaCalibration::clear() {
     for (uint8_t i = 0; i < HgaCalibrationRecord::SIZE; ++i) {
-        EEPROM.write(i, EMPTY_RECORD_BYTE);
+        EEPROM.write(RECORD_OFFSET + i, HgaEeprom::EMPTY_BYTE);
     }
-    const bool committed = EEPROM.commit();
-    EEPROM.begin(EEPROM_SIZE);
+    const bool committed = HgaEeprom::commitAndReload();
     uint16_t frequency = 0;
     return committed && readRecord(frequency) == HgaCalibrationResult::EMPTY;
 }

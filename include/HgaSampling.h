@@ -57,7 +57,7 @@ class HgaSampling {
      * @return Igaz, ha legalább egy ellenőrzött, de még nem megerősített
      *         időtáviratot dekódolt.
      */
-    static bool service(HgaSignalDecoder &decoder, HgaTime &time, const bool *pauseRequested = nullptr);
+    static bool service(HgaSignalDecoder &decoder, HgaTime::Time &time, const bool *pauseRequested = nullptr);
 
     /**
      * @brief A mintafeldolgozás kezdete óta észlelt túlcsordulásokat adja meg.

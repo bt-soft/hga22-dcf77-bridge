@@ -37,7 +37,7 @@ class HgaTimeConfirmation {
      * @param nowMs A távirat vételéhez tartozó monoton idő milliszekundumban.
      * @return Az eredmény; hiba vagy ellentmondás esetén a megerősítés megszűnik.
      */
-    HgaConfirmationResult accept(const HgaTime &time, uint64_t nowMs);
+    HgaConfirmationResult accept(const HgaTime::Time &time, uint64_t nowMs);
 
     /**
      * @brief Jelzi, hogy a két távirattal igazolt idő még nem járt-e le.
@@ -63,7 +63,7 @@ class HgaTimeConfirmation {
      * @param[out] time A helyi dátum és idő; hiba esetén nem módosul.
      * @return Igaz, ha a megerősítés még érvényes és a dátum továbbfuttatható.
      */
-    bool clock(uint64_t nowMs, HgaTime &time) const;
+    bool clock(uint64_t nowMs, HgaTime::Time &time) const;
 
     /**
      * @brief Kijelzéshez továbbfuttatja az utolsó ellenőrzött időjelöltet.
@@ -76,7 +76,7 @@ class HgaTimeConfirmation {
      * @param[out] time A helyi dátum és idő; hiba esetén nem módosul.
      * @return Igaz, ha létezik továbbfuttatható, még nem lejárt időjelölt.
      */
-    bool candidateClock(uint64_t nowMs, HgaTime &time) const;
+    bool candidateClock(uint64_t nowMs, HgaTime::Time &time) const;
 
     /**
      * @brief Mintavesztés után megszünteti a megerősítést és a függő összevetést.
@@ -93,7 +93,7 @@ class HgaTimeConfirmation {
     void reset();
 
   private:
-    HgaTime lastTime_ = {};             // Az utolsó ellenőrzött idő.
+    HgaTime::Time lastTime_ = {};             // Az utolsó ellenőrzött idő.
     uint64_t lastReceivedMs_ = 0;       // Az utolsó távirat vétele óta eltelt monoton idő milliszekundumban.
     bool haveCandidate_ = false;        // Van függőben lévő időjelölt?
     bool haveDisplayCandidate_ = false; // Van kijelzési jelölt?

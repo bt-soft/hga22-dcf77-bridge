@@ -45,17 +45,11 @@ uint8_t evenParity(const uint8_t (&bits)[59], uint8_t first, uint8_t last) {
  * @param[out] bits Az 59 elemű kimeneti bittömb; hibás bemenetnél változatlan.
  * @return A kódolás eredménye vagy az érvénytelen bemenet oka.
  */
-Dcf77EncodeResult Dcf77Encoder::encode(const HgaTime &nextMinute, bool dstChangeAnnounced, bool leapSecondAnnounced, uint8_t (&bits)[59]) {
+Dcf77EncodeResult Dcf77Encoder::encode(const HgaTime::Time &nextMinute, bool dstChangeAnnounced, bool leapSecondAnnounced, uint8_t (&bits)[59]) {
 
     // Érvényességi ellenőrzés
-    if (nextMinute.year < 2000 || nextMinute.year > 2099 ||                   // Érvénytelen év
-        nextMinute.month < 1 || nextMinute.month > 12 ||                      // Érvénytelen hónap
-        nextMinute.day < 1 ||                                                 // Érvénytelen nap
-        nextMinute.day > hgaDaysInMonth(nextMinute.year, nextMinute.month) || // Érvénytelen nap
-        nextMinute.weekday < 1 || nextMinute.weekday > 7 ||                   // Érvénytelen hétköznap
-        nextMinute.hour > 23 || nextMinute.minute > 59 ||                     // Érvénytelen óra vagy perc
-        nextMinute.second != 0 || nextMinute.millisecond != 0) {              // Másodperc és ezredmásodperc nulla kell legyen
-
+    if (!HgaTime::validTime(nextMinute) || nextMinute.weekday == 0 ||
+        nextMinute.second != 0 || nextMinute.millisecond != 0) {
         return Dcf77EncodeResult::INVALID_TIME;
     }
 

@@ -79,7 +79,7 @@ class HgaAgc {
      * @param received A dekódolt idő a párhuzamos dekóderek eredményeinek szűréséhez.
      * @param now A rendszeridő milliszekundumban.
      */
-    void noteValidFrame(const HgaTime &received, uint32_t now);
+    void noteValidFrame(const HgaTime::Time &received, uint32_t now);
 
     /**
      * @brief Az AGC léptetése egy 10 ms-os mérés alapján.
@@ -124,7 +124,7 @@ class HgaAgc {
     int32_t average_ = 0;                    // Az exponenciálisan átlagolt célhangenergia.
     bool hasValidFrame_ = false;             // Van érvényes keret.
     bool hasAcceptedTime_ = false;           // Van korábban elfogadott időérték.
-    HgaTime lastAcceptedTime_ = {};          // Az ismételt dekódereredmények szűréséhez.
+    HgaTime::Time lastAcceptedTime_ = {};          // Az ismételt dekódereredmények szűréséhez.
     bool probePending_ = false;              // Következő update-ben csökkenteni kell a fokozatot.
     bool probingLowerGain_ = false;          // Egy fokozattal kisebb erősítés van tesztelve.
     bool lowerGainProbeStopped_ = false;     // Sikertelen próba után nem próbálunk újra lefelé.

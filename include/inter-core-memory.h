@@ -14,7 +14,7 @@
  * @brief A vevő (core 0) által közzétett, a kijelző számára szükséges pillanatkép.
  */
 struct DisplayState {
-    HgaTime time;       // Az utolsó ellenőrzött idő.
+    HgaTime::Time time;       // Az utolsó ellenőrzött idő.
     bool timeValid;     // Az idő érvényes?
     bool timeConfirmed; // Az idő megerősített?
     bool synchronized;  // Az óra szinkronban van?

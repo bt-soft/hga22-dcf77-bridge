@@ -14,6 +14,7 @@
 #define HGA_TUNING_EEPROM_ENABLED 1
 
 // A 8 kHz-es mintavételezéshez tartozó névleges lekevert frekvenciák.
+#define HGA_SAMPLE_RATE_HZ 8000U
 #define HGA_LOW_FREQUENCY_DEFAULT 1900
 #define HGA_HIGH_FREQUENCY_OFFSET_DEFAULT 340
 #define HGA_AUTO_TUNE_SCORE_THRESHOLD 256UL

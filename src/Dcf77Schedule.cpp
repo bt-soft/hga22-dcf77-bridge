@@ -5,13 +5,12 @@
 #include "Dcf77Schedule.h"
 #include "Dcf77Encoder.h"
 
-namespace {
 /**
  * @brief A helyi időből vizsgálja a UTC-hónapváltás körüli védett percet.
  * @param time Az érvényes helyi idő az aktuális nyáriidő-jelzővel.
  * @return Igaz, ha az adott UTC-perc a védett időszakban van.
  */
-bool isLeapGuardedMinute(const HgaTime &time) {
+bool Dcf77Schedule::isLeapGuardedMinute(const HgaTime::Time &time) {
     constexpr uint8_t WINTER_UTC_OFFSET_HOURS = 1U;
     constexpr uint8_t SUMMER_UTC_OFFSET_HOURS = 2U;
     const uint8_t offset = time.summerTime ? SUMMER_UTC_OFFSET_HOURS : WINTER_UTC_OFFSET_HOURS;
@@ -30,30 +29,26 @@ bool isLeapGuardedMinute(const HgaTime &time) {
             } else {
                 --month;
             }
-            day = hgaDaysInMonth(year, month);
+            day = HgaTime::daysInMonth(year, month);
         }
     } else {
         hour -= offset;
     }
-    return (day == hgaDaysInMonth(year, month) && hour == 23U) ||
-           (day == 1U && hour == 0U && time.minute == 0U);
+    return (day == HgaTime::daysInMonth(year, month) && hour == 23U) || (day == 1U && hour == 0U && time.minute == 0U);
 }
-} // namespace
 
 /**
  * @brief Az ötperces adás minden percét összeveti a védett UTC-időablakkal.
  * @param start Az első adási perc érvényes helyi kezdete.
  * @return Igaz, ha az adás nem érinti a lehetséges szökőmásodperc időablakát.
  */
-bool Dcf77Schedule::leapWindowClear(const HgaTime &start) {
-    HgaTime current = start;
+bool Dcf77Schedule::leapWindowClear(const HgaTime::Time &start) {
+    HgaTime::Time current = start;
     for (uint8_t minute = 0; minute <= MINUTES; ++minute) {
         if (isLeapGuardedMinute(current)) {
             return false;
         }
-        for (uint8_t second = 0; second < SECONDS_PER_MINUTE; ++second) {
-            hgaAdvanceEuropeanSecond(current);
-        }
+        HgaTime::advanceEuropeanMinute(current);
     }
     return true;
 }
@@ -68,7 +63,7 @@ bool Dcf77Schedule::leapWindowClear(const HgaTime &start) {
  * @param[out] frames Az öt perc 59-59 adatbitje; hibánál nem használható.
  * @return Igaz, ha a kezdőidő és az összes következő perc kódolható.
  */
-bool Dcf77Schedule::prepare(const HgaTime &start, uint8_t (&frames)[MINUTES][FRAME_BITS]) {
+bool Dcf77Schedule::prepare(const HgaTime::Time &start, uint8_t (&frames)[MINUTES][FRAME_BITS]) {
 
     // Az első perc kódolása
     if (Dcf77Encoder::encode(start, false, false, frames[0]) != Dcf77EncodeResult::OK) {
@@ -78,13 +73,11 @@ bool Dcf77Schedule::prepare(const HgaTime &start, uint8_t (&frames)[MINUTES][FRA
         return false;
     }
 
-    HgaTime current = start;
+    HgaTime::Time current = start;
     for (uint8_t minute = 0; minute < MINUTES; ++minute) {
-        const bool dstChangeAnnounced = hgaEuropeanDstAnnounced(current);
-        HgaTime next = current;
-        for (uint8_t second = 0; second < SECONDS_PER_MINUTE; ++second) {
-            hgaAdvanceEuropeanSecond(next);
-        }
+        const bool dstChangeAnnounced = HgaTime::europeanDstAnnounced(current);
+        HgaTime::Time next = current;
+        HgaTime::advanceEuropeanMinute(next);
         if (Dcf77Encoder::encode(next, dstChangeAnnounced, false, frames[minute]) != Dcf77EncodeResult::OK) {
             return false;
         }

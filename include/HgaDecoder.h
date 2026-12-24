@@ -59,7 +59,7 @@ class HgaDecoder {
      * @param now A feldolgozás monoton időpontja milliszekundumban.
      * @return A feldolgozás eredménye.
      */
-    HgaDecodeResult push(bool bit, HgaTime &time, uint32_t now);
+    HgaDecodeResult push(bool bit, HgaTime::Time &time, uint32_t now);
 
     /**
      * @brief Jelzi, hogy a bájt- és keretvétel szünetel-e.

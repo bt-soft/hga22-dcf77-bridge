@@ -38,7 +38,7 @@ class HgaFrameParser {
      * @param now A bájt feldolgozásának időpontja ezredmásodpercben.
      * @return Igaz, ha érvényes időtáviratból új időadatot adott vissza.
      */
-    bool push(uint8_t b, HgaTime &time, uint32_t now);
+    bool push(uint8_t b, HgaTime::Time &time, uint32_t now);
 
     /**
      * @brief Jelzi, hogy a keret és a közelmúltbeli bájtok alapján vételi szünet van-e.

@@ -21,7 +21,7 @@
 namespace {
 constexpr uint16_t QUEUE_SIZE = 1024;           // A körpuffer mérete, kettő hatványa.
 constexpr uint16_t QUEUE_MASK = QUEUE_SIZE - 1; // A körpufferindex körbefordításához használt maszk.
-constexpr uint32_t ADC_SAMPLE_RATE_HZ = 8000U;  // A HGA-jel mintavételi frekvenciája.
+constexpr uint32_t ADC_SAMPLE_RATE_HZ = HGA_SAMPLE_RATE_HZ; // A HGA-jel mintavételi frekvenciája.
 constexpr uint32_t ADC_CONVERSION_CYCLES = 96U; // A Pico ADC egy konverziójának minimális órajelciklusai.
 constexpr uint32_t ADC_MIN_CLOCK_HZ = ADC_SAMPLE_RATE_HZ * ADC_CONVERSION_CYCLES;
 constexpr uint32_t ADC_MAX_CLOCK_HZ = 500000000U; // A beállításnál elfogadott felső órajelhatár.
@@ -196,7 +196,7 @@ void HgaSampling::setMixerEnabled(bool enabled) {
  * @param pauseRequested Opcionális atomi jelzés a mielőbbi, biztonságos visszatéréshez.
  * @return Igaz, ha ellenőrzött, de külön még nem megerősített időtávirat készült.
  */
-bool HgaSampling::service(HgaSignalDecoder &decoder, HgaTime &time, const bool *pauseRequested) {
+bool HgaSampling::service(HgaSignalDecoder &decoder, HgaTime::Time &time, const bool *pauseRequested) {
     for (;;) {
         const uint32_t interruptState = save_and_disable_interrupts();
         if (overflow) {
@@ -228,7 +228,7 @@ bool HgaSampling::service(HgaSignalDecoder &decoder, HgaTime &time, const bool *
         haveSamples = true;
 #endif
 
-        HgaTime candidate;
+        HgaTime::Time candidate;
         if (decoder.push(sample, millis(), candidate)) {
             time = candidate;
             return true;
